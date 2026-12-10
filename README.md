@@ -6,12 +6,12 @@ Velox is a foreground GPS speedometer for Android and the web. Start a trip to s
 
 | Device | Download |
 | --- | --- |
-| Pixel 8 and other ARM64 phones | [velox-arm64-v8a.apk](downloads/velox-arm64-v8a.apk?raw=1) |
-| Android phones and emulators across four ABIs | [velox-universal.apk](downloads/velox-universal.apk?raw=1) |
+| Pixel 8 and other ARM64 phones | [velox-arm64-v8a.apk](https://github.com/bilalahmad338141/velox-/releases/latest/download/velox-arm64-v8a.apk) |
+| Android phones and emulators across four ABIs | [velox-universal.apk](https://github.com/bilalahmad338141/velox-/releases/latest/download/velox-universal.apk) |
 
 Open one APK on the phone, tap **Install**, then open **Velox → Start tracking**. Allow precise location while using the app. Android may ask for permission to install from the browser or Files app first. The two APKs are alternatives with the same package and signing certificate. Both require Android 8 or later and a current Android System WebView. Their target SDK is 37.
 
-These preview downloads use the package ID `com.hassanahmad.velox.preview`, so they can be installed alongside the original app. A production build using the existing package ID requires its original signing key for in-place updates. The preview and original app store trips separately. [Download checksums](downloads/SHA256SUMS)
+These preview downloads use the package ID `com.hassanahmad.velox.preview`, so they can be installed alongside the original app. A production build using the existing package ID requires its original signing key for in-place updates. The preview and original app store trips separately. [Download checksums](https://github.com/bilalahmad338141/velox-/releases/latest/download/SHA256SUMS). Every release is built and tested on an Android emulator by GitHub Actions, see [Releases](https://github.com/bilalahmad338141/velox-/releases).
 
 ## Tracking
 
