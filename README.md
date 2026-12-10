@@ -6,8 +6,8 @@ Velox is a foreground GPS speedometer for Android and the web. Start a trip to s
 
 | Device | Download |
 | --- | --- |
-| Pixel 8 and other ARM64 phones | [velox-arm64-v8a.apk](https://github.com/bilalahmad338141/velox-/raw/refs/heads/liquid-glass-android/downloads/velox-arm64-v8a.apk) |
-| Android phones and emulators across four ABIs | [velox-universal.apk](https://github.com/bilalahmad338141/velox-/raw/refs/heads/liquid-glass-android/downloads/velox-universal.apk) |
+| Pixel 8 and other ARM64 phones | [velox-arm64-v8a.apk](downloads/velox-arm64-v8a.apk?raw=1) |
+| Android phones and emulators across four ABIs | [velox-universal.apk](downloads/velox-universal.apk?raw=1) |
 
 Open one APK on the phone, tap **Install**, then open **Velox → Start tracking**. Allow precise location while using the app. Android may ask for permission to install from the browser or Files app first. The two APKs are alternatives with the same package and signing certificate. Both require Android 8 or later and a current Android System WebView. Their target SDK is 37.
 
