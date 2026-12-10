@@ -1,5 +1,5 @@
 // Velox service worker: app shell offline, network-first for pages so updates land immediately.
-const VERSION = 'velox-v3.4.0';
+const VERSION = 'velox-v3.5.0';
 const SHELL = [
   './',
   'index.html',

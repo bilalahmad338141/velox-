@@ -1,8 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.hassanahmad.velox" android:versionCode="30400" android:versionName="3.4.0">
+    package="com.hassanahmad.velox" android:versionCode="30500" android:versionName="3.5.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <application android:label="Velox" android:icon="@drawable/launcher" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">

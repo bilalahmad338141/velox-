@@ -12,7 +12,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.Settings;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -39,6 +46,7 @@ public final class MainActivity extends Activity {
     private LocationManager locations;
     private GnssStatus.Callback gnssCallback;
     private volatile String gnssJson = null;
+    private Vibrator vibrator;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -77,13 +85,108 @@ public final class MainActivity extends Activity {
         locations = (LocationManager) getSystemService(LOCATION_SERVICE);
         web.addJavascriptInterface(new Bridge(), "VeloxAndroid");
         setContentView(web);
+        web.setHapticFeedbackEnabled(true);
+        vibrator = Build.VERSION.SDK_INT >= 31
+            ? ((VibratorManager) getSystemService(VIBRATOR_MANAGER_SERVICE)).getDefaultVibrator()
+            : (Vibrator) getSystemService(VIBRATOR_SERVICE);
+        // Full screen: status and navigation bars hide; a swipe from the edge shows them briefly.
+        // Only the camera cutout is kept clear, so nothing draws under the hole punch.
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
         web.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
-                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
-            return insets.consumeSystemWindowInsets();
+            int top = 0, left = 0, right = 0;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets cut = insets.getInsetsIgnoringVisibility(WindowInsets.Type.displayCutout());
+                top = cut.top; left = cut.left; right = cut.right;
+            } else if (Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                top = insets.getDisplayCutout().getSafeInsetTop();
+                left = insets.getDisplayCutout().getSafeInsetLeft();
+                right = insets.getDisplayCutout().getSafeInsetRight();
+            }
+            v.setPadding(left, top, right, 0);
+            return insets;
         });
-        if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        hideSystemBars();
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private void hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideSystemBars();
+    }
+
+    /** Plays a named moment on the phone's haptic engine. Newer phones get their tuned primitives. */
+    private void playHaptic(String name, float strength) {
+        float s = Math.max(0.05f, Math.min(1f, strength));
+        int sdk = Build.VERSION.SDK_INT;
+        switch (name) {
+            case "tap": feedback(HapticFeedbackConstants.CLOCK_TICK); break;
+            case "select": feedback(sdk >= 34 ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.CLOCK_TICK); break;
+            case "detent":
+                if (!compose(new int[]{VibrationEffect.Composition.PRIMITIVE_TICK}, new float[]{s * 0.7f}, new int[]{0}))
+                    feedback(sdk >= 34 ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK : HapticFeedbackConstants.CLOCK_TICK);
+                break;
+            case "hold":
+                if (!compose(new int[]{lowTick()}, new float[]{s}, new int[]{0}))
+                    feedback(HapticFeedbackConstants.CLOCK_TICK);
+                break;
+            case "on": feedback(sdk >= 34 ? HapticFeedbackConstants.TOGGLE_ON : sdk >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY); break;
+            case "off": feedback(sdk >= 34 ? HapticFeedbackConstants.TOGGLE_OFF : HapticFeedbackConstants.CLOCK_TICK); break;
+            case "open": feedback(sdk >= 30 ? HapticFeedbackConstants.GESTURE_START : HapticFeedbackConstants.CLOCK_TICK); break;
+            case "close": feedback(sdk >= 30 ? HapticFeedbackConstants.GESTURE_END : HapticFeedbackConstants.CLOCK_TICK); break;
+            case "start":
+                if (!compose(new int[]{VibrationEffect.Composition.PRIMITIVE_QUICK_RISE, VibrationEffect.Composition.PRIMITIVE_CLICK},
+                        new float[]{0.5f, 1f}, new int[]{0, 40}))
+                    feedback(sdk >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.LONG_PRESS);
+                break;
+            case "stop":
+                if (!compose(new int[]{VibrationEffect.Composition.PRIMITIVE_QUICK_FALL, thud()},
+                        new float[]{0.6f, 1f}, new int[]{0, 30}))
+                    feedback(HapticFeedbackConstants.LONG_PRESS);
+                break;
+            case "lock": feedback(sdk >= 30 ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.VIRTUAL_KEY); break;
+            case "alert":
+                if (!compose(new int[]{thud(), thud()}, new float[]{1f, 1f}, new int[]{0, 110}))
+                    feedback(sdk >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS);
+                break;
+            case "error": feedback(sdk >= 30 ? HapticFeedbackConstants.REJECT : HapticFeedbackConstants.LONG_PRESS); break;
+            default: feedback(HapticFeedbackConstants.CLOCK_TICK);
+        }
+    }
+    private static int lowTick() {
+        return Build.VERSION.SDK_INT >= 31 ? VibrationEffect.Composition.PRIMITIVE_LOW_TICK : VibrationEffect.Composition.PRIMITIVE_TICK;
+    }
+    private static int thud() {
+        return Build.VERSION.SDK_INT >= 31 ? VibrationEffect.Composition.PRIMITIVE_THUD : VibrationEffect.Composition.PRIMITIVE_CLICK;
+    }
+    private void feedback(int constant) {
+        web.performHapticFeedback(constant);
+    }
+    /** Plays primitives if this phone's motor supports all of them; returns false so callers can fall back. */
+    private boolean compose(int[] primitives, float[] scales, int[] delays) {
+        if (Build.VERSION.SDK_INT < 30 || vibrator == null || !vibrator.hasVibrator()) return false;
+        if (!vibrator.areAllPrimitivesSupported(primitives)) return false;
+        VibrationEffect.Composition c = VibrationEffect.startComposition();
+        for (int i = 0; i < primitives.length; i++) c.addPrimitive(primitives[i], scales[i], delays[i]);
+        try { vibrator.vibrate(c.compose()); } catch (RuntimeException e) { return false; }
+        return true;
     }
 
     private static String mime(String path) {
@@ -142,6 +245,9 @@ public final class MainActivity extends Activity {
     }
 
     private final class Bridge {
+        @JavascriptInterface public void haptic(String name, float strength) {
+            runOnUiThread(() -> playHaptic(name == null ? "tap" : name, strength));
+        }
         @JavascriptInterface public String gnss() {
             runOnUiThread(MainActivity.this::watchSatellites);
             return gnssJson;
