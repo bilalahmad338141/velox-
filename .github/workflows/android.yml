@@ -81,6 +81,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: velox-android-preview
@@ -91,7 +92,8 @@ jobs:
         run: |
           cd apk
           sha256sum velox-*.apk > SHA256SUMS
-          tag="v3.2.$GITHUB_RUN_NUMBER"
+          version=$(grep -o 'versionName="[^"]*"' "$GITHUB_WORKSPACE/android/AndroidManifest.xml" | cut -d'"' -f2)
+          tag="v$version-build.$GITHUB_RUN_NUMBER"
           gh release create "$tag" velox-universal.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Velox $tag" \
             --notes "velox-universal.apk runs on every Android 8+ phone, Pixel 8 included. Preview build (package com.hassanahmad.velox.preview), tested on an Android emulator in CI."
