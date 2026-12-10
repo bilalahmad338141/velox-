@@ -43,7 +43,7 @@ with sync_playwright() as playwright:
     send(page, 31.5, 74.0, 20)
     page.clock.run_for(600)
     assert page.locator("#speed").inner_text() == "72", page.locator("#speed").inner_text()
-    assert "GPS" in page.locator("#status-text").inner_text()
+    assert "GPS" in page.locator("#status-text").text_content()
 
     # Units
     page.get_by_role("radio", name="mph", exact=True).click()
@@ -58,11 +58,23 @@ with sync_playwright() as playwright:
     assert page.locator("#stat-dist").inner_text() == "0.02"
     assert int(page.locator("#stat-avg").inner_text()) < 72
 
+    # GPS pill opens the details panel
+    page.locator("#status").click()
+    page.clock.run_for(600)
+    assert "open" in page.locator("#gps-sheet").get_attribute("class")
+    grid = page.locator("#gps-grid").text_content()
+    assert "Accuracy" in grid and "±5" in grid and "31.50020" in grid, grid
+    page.keyboard.press("Escape")
+    page.clock.run_for(600)
+
     # A vague fix does not keep an old speed alive: it clears after 15 s
     send(page, 31.5004, 74.0, 25, accuracy=90)
     page.clock.run_for(16000)
     assert page.locator("#speed").inner_text() == "0", page.locator("#speed").inner_text()
-    assert page.locator("#status-text").inner_text() == "Signal lost"
+    # Vague fixes still coming in read as a weak signal; silence means lost
+    assert page.locator("#status-text").text_content() == "Weak signal"
+    page.clock.run_for(16000)
+    assert page.locator("#status-text").text_content() == "Signal lost"
 
     # Hold to stop, then restart at once: the dial must stay open
     box = cta.bounding_box()
@@ -70,7 +82,7 @@ with sync_playwright() as playwright:
     page.mouse.down()
     page.clock.run_for(900)
     page.mouse.up()
-    assert page.locator("#cta-label").inner_text() == "Start"
+    assert page.locator("#cta-label").text_content() == "Start"
     page.clock.run_for(1300)
     cta.click()
     page.clock.run_for(4000)
@@ -82,14 +94,16 @@ with sync_playwright() as playwright:
     # Denied permission
     page.evaluate("failure({code: 1})")
     assert "Location is blocked" in page.locator("#note").inner_text()
-    assert page.locator("#cta-label").inner_text() == "Start"
+    assert page.locator("#cta-label").text_content() == "Start"
 
     # Settings persist
     page.locator("#open-settings").click()
     page.locator('[data-setting="theme"] [data-v="light"]').click()
+    page.locator('[data-setting="font"] [data-v="system"]').click()
     page.reload()
     page.clock.run_for(500)
     assert page.locator("html").get_attribute("data-theme") == "light"
+    assert page.locator("html").get_attribute("data-font") == "system"
 
     for width in [320, 360, 393, 412, 768, 1024]:
         page.set_viewport_size({"width": width, "height": 850})
@@ -106,7 +120,7 @@ with sync_playwright() as playwright:
     page.wait_for_function("Boolean(navigator.serviceWorker.controller)")
     context.set_offline(True)
     page.reload()
-    assert page.locator("#cta-label").inner_text() == "Start"
+    assert page.locator("#cta-label").text_content() == "Start"
     browser.close()
 server.shutdown()
-print("Speed, units, distance, stale signal, hold to stop, restart, denial, settings, layout and offline passed.")
+print("Speed, units, GPS panel, distance, stale and weak signal, hold to stop, restart, denial, settings, layout and offline passed.")

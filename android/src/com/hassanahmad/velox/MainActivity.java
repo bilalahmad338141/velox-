@@ -2,10 +2,17 @@ package com.hassanahmad.velox;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.location.GnssStatus;
+import android.location.LocationManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
 import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -14,6 +21,10 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -25,6 +36,9 @@ public final class MainActivity extends Activity {
     private WebView web;
     private String pendingOrigin;
     private GeolocationPermissions.Callback pendingCallback;
+    private LocationManager locations;
+    private GnssStatus.Callback gnssCallback;
+    private volatile String gnssJson = null;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -60,6 +74,7 @@ public final class MainActivity extends Activity {
                         Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
             }
         });
+        locations = (LocationManager) getSystemService(LOCATION_SERVICE);
         web.addJavascriptInterface(new Bridge(), "VeloxAndroid");
         setContentView(web);
         web.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -88,7 +103,62 @@ public final class MainActivity extends Activity {
             || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
 
+    /** Listens to the GNSS chip so the GPS panel can show satellites. Needs precise location. */
+    private void watchSatellites() {
+        if (gnssCallback != null || locations == null) return;
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+        gnssCallback = new GnssStatus.Callback() {
+            @Override public void onSatelliteStatusChanged(GnssStatus status) {
+                try {
+                    int seen = status.getSatelliteCount(), used = 0;
+                    double sum = 0;
+                    JSONArray sats = new JSONArray();
+                    JSONObject groups = new JSONObject();
+                    for (int i = 0; i < seen; i++) {
+                        boolean inFix = status.usedInFix(i);
+                        double cn0 = status.getCn0DbHz(i);
+                        sats.put(new JSONArray().put(cn0).put(inFix));
+                        if (inFix) {
+                            used++;
+                            sum += cn0;
+                            String key = String.valueOf(status.getConstellationType(i));
+                            groups.put(key, groups.optInt(key) + 1);
+                        }
+                    }
+                    gnssJson = new JSONObject().put("inView", seen).put("used", used)
+                        .put("avg", used > 0 ? sum / used : 0).put("groups", groups).put("sats", sats).toString();
+                } catch (JSONException ignored) { }
+            }
+            @Override public void onStopped() { gnssJson = null; }
+        };
+        try {
+            locations.registerGnssStatusCallback(gnssCallback, new Handler(Looper.getMainLooper()));
+        } catch (SecurityException e) { gnssCallback = null; }
+    }
+    private void stopSatellites() {
+        if (gnssCallback != null && locations != null) locations.unregisterGnssStatusCallback(gnssCallback);
+        gnssCallback = null;
+        gnssJson = null;
+    }
+
     private final class Bridge {
+        @JavascriptInterface public String gnss() {
+            runOnUiThread(MainActivity.this::watchSatellites);
+            return gnssJson;
+        }
+        @JavascriptInterface public boolean locationEnabled() {
+            if (locations == null) return true;
+            if (Build.VERSION.SDK_INT >= 28) return locations.isLocationEnabled();
+            return locations.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                || locations.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        }
+        @JavascriptInterface public void openLocationSettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+        }
+        @JavascriptInterface public void openAppSettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName()))));
+        }
         @JavascriptInterface public void keepAwake(boolean on) {
             runOnUiThread(() -> {
                 if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -103,6 +173,10 @@ public final class MainActivity extends Activity {
         pendingCallback.invoke(pendingOrigin, hasLocation(), false);
         pendingCallback = null;
         pendingOrigin = null;
+    }
+    @Override protected void onStop() {
+        stopSatellites();
+        super.onStop();
     }
     @Override public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
