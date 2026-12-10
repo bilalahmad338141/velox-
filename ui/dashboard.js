@@ -80,6 +80,7 @@
     $('elapsed').textContent=fmtTime(s?.duration ?? 0);
     $('altitude').textContent=trip.altitude===null ? '—' : Math.round(trip.altitude);
     $('direction').textContent=trip.heading===null ? '—' : ['N','NE','E','SE','S','SW','W','NW'][Math.round(trip.heading/45)%8];
+    $('heading-arrow').style.transform='rotate('+(trip.heading ?? 0)+'deg)';$('heading-arrow').style.opacity=trip.heading===null?'.35':'1';
     $('accuracy').textContent=trip.accuracy===null ? (active ? 'Searching…' : 'Awaiting location') : '± '+Math.round(trip.accuracy)+' m';
     document.body.style.setProperty('--quality',trip.accuracy===null ? 0 : Math.max(.06,1-trip.accuracy/80));
   }

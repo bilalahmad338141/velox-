@@ -1,4 +1,4 @@
-const CACHE = 'velox-glass-v3';
+const CACHE = 'velox-glass-v4';
 const files = ['./', './index.html', './ui/dashboard.css', './ui/dashboard.js', './ui/trip.js',
   './ui/segment.wasm', './ui/contours.svg', './ui/lens.svg', './manifest.json', './launchericon-192x192.png', './launchericon-512x512.png'];
 const local = new Set(files.map(path => new URL(path, self.registration.scope).href));

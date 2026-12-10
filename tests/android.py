@@ -1,4 +1,5 @@
 """Exercise the downloadable universal APK on a booted Android emulator."""
+import os
 import re
 import subprocess
 import time
@@ -36,7 +37,7 @@ def tap(label):
 
 
 package = "com.hassanahmad.velox.preview"
-adb("install", "--no-incremental", "-r", "downloads/velox-universal.apk")
+adb("install", "--no-incremental", "-r", os.getenv("VELOX_APK", "downloads/velox-universal.apk"))
 adb("shell", "pm", "grant", package, "android.permission.ACCESS_COARSE_LOCATION")
 adb("shell", "pm", "grant", package, "android.permission.ACCESS_FINE_LOCATION")
 adb("shell", "wm", "size", "412x850")

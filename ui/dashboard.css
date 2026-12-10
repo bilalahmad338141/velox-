@@ -65,3 +65,4 @@ nav a[aria-current=page]{background:none;box-shadow:none}
   nav::before,.unit-switch i{backdrop-filter:url("#glass-edge") blur(1.4px) saturate(1.2)}
 }
 @media(max-width:720px){nav{position:fixed;width:min(320px,calc(100% - 32px))}}
+#heading-arrow{display:inline-block;transition:transform .45s cubic-bezier(.22,1.14,.35,1),opacity .3s}
