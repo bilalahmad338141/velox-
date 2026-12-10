@@ -25,6 +25,12 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v6l3 2"/></symbol>
     <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 19v-3m5 3v-6m5 6V9m5 10V5"/></symbol>
   </defs></svg>
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+    <filter id="glass-edge" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage href="ui/lens.svg" x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="edges"/>
+      <feDisplacementMap in="SourceGraphic" in2="edges" scale="8" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs></svg>
   <div class="shell">
     <header class="top"><a class="brand" href="#drive" aria-label="Velox dashboard"><svg viewBox="0 0 44 30" aria-hidden="true"><path fill="currentColor" d="M0 4h8l6 13L25 4h9L13 28zM31 15l9-11h4L32 19z"/></svg>VELOX</a>
       <nav aria-label="Main navigation">
@@ -68,6 +74,7 @@
         <label>Appearance<select id="theme"><option value="dark">Dark glass</option><option value="light">Light glass</option></select></label>
         <label>Dashboard view<select id="view"><option value="gauge">Instrument dial</option><option value="minimal">Focus view</option></select></label>
         <label>Speed unit<select id="unit"><option value="kmh">Kilometres per hour</option><option value="mph">Miles per hour</option><option value="ms">Metres per second</option></select></label>
+        <div id="downloads"><h2>Android downloads</h2><div class="apk-links"><a href="downloads/velox-arm64-v8a.apk" download>Pixel / ARM64 APK ↓</a><a href="downloads/velox-universal.apk" download>Universal APK ↓</a></div></div>
         <button id="install" class="secondary" hidden>Install web app</button>
       </div></section>
     </main>

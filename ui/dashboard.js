@@ -36,13 +36,15 @@
     $('dial-art').replaceChildren();
     svg('path',{d:arc(142),fill:'none',class:'dial-track','stroke-width':2});
     fill=svg('path',{d:arc(142),fill:'none',class:'dial-fill','stroke-width':4,pathLength:1,'stroke-dasharray':'1 1'});
-    for(let i=0;i<=56;i++){
-      const angle=-133+i*266/56,major=i%7===0;
+    const divisions={kmh:7,mph:9,ms:8}[unit];
+    const ticks=divisions*7;
+    for(let i=0;i<=ticks;i++){
+      const angle=-133+i*266/ticks,major=i%7===0;
       const [x1,y1]=position(angle,134),[x2,y2]=position(angle,major?123:129);
       svg('line',{x1,y1,x2,y2,class:major?'major':'tick','stroke-width':major?1.7:1});
       if(major) {
         const [x,y]=position(angle,109);
-        svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',class:'dial-label'}).textContent=Math.round(i*T.units[unit].limit/56);
+        svg('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',class:'dial-label'}).textContent=Math.round(i*T.units[unit].limit/ticks);
       }
     }
     needle=svg('path',{d:'M176 17 L180 6 L184 17 Z',class:'needle'});
@@ -50,6 +52,7 @@
   function paint() {
     const val=display*T.units[unit].scale;
     const fraction=Math.max(0,Math.min(1,val/T.units[unit].limit));
+    fill.style.opacity=fraction>0 ? '1' : '0';
     fill.style.strokeDashoffset=1-fraction;
     needle.setAttribute('transform','rotate('+(-133+266*fraction)+' 180 151)');
     $('speed').textContent=active && trip.speed===null ? '—' : Math.round(val);
@@ -116,6 +119,7 @@
   }
   function route() {
     const id=['trips','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'drive';
+    document.querySelector('nav').style.setProperty('--tab',['drive','trips','settings'].indexOf(id));
     all('.page').forEach(p=>p.hidden=p.id!==id);
     all('nav a').forEach(a=>{if(a.hash==='#'+id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
     window.scrollTo(0,0);
@@ -175,5 +179,6 @@
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('install').hidden=false;});
   $('install').onclick=async()=>{if(installEvent){await installEvent.prompt();await installEvent.userChoice;installEvent=null;$('install').hidden=true;}};
   if(!native && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  $('downloads').hidden=Boolean(native);
   prefs();route();
 })();

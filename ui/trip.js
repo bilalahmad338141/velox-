@@ -19,6 +19,7 @@ const VeloxTrip = (() => {
     if (![latitude,longitude,time,accuracy].every(Number.isFinite) || Math.abs(latitude)>90 ||
         Math.abs(longitude)>180 || accuracy<0 || time<=trip.lastTime || time<trip.start-1000 ||
         now-time>maxGap || time>now+1000) return false;
+    const gap = time-trip.lastTime;
     trip.lastTime = time;
     if (accuracy>65) { noFix(trip); trip.accuracy=accuracy; return false; }
     const point = {latitude,longitude,time,accuracy};
@@ -26,7 +27,7 @@ const VeloxTrip = (() => {
     const seconds = anchor ? (time-anchor.time)/1000 : 0;
     const sensor = Number.isFinite(speed) && speed>=0 && speed<=150 ? speed : null;
     let derived = null;
-    if (!anchor || seconds>maxGap/1000) {
+    if (!anchor || gap>maxGap) {
       trip.anchor=point;
     } else {
       const distance = metres(anchor.latitude,anchor.longitude,latitude,longitude);

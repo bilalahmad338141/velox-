@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK}"
 : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME to NDK r28c}"
-sdk="$ANDROID_HOME/platforms/android-36/android.jar"
-bt="$ANDROID_HOME/build-tools/36.0.0"
+sdk="$ANDROID_HOME/platforms/android-37.2/android.jar"
+bt="$ANDROID_HOME/build-tools/37.0.0"
 clang="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"
 out="${VELOX_OUT:-$PWD/build/android}"
 work=$(mktemp -d)
@@ -54,7 +54,7 @@ for variant in universal arm64-v8a; do
   (cd "$work/libs" && zip -q -r "$work/$variant.apk" "$libpath")
   "$bt/zipalign" -P 16 -f 4 "$work/$variant.apk" "$work/aligned.apk"
   apk="$out/velox-$variant.apk"
-  "$bt/apksigner" sign --ks "$VELOX_KEYSTORE" --ks-key-alias "$VELOX_KEY_ALIAS" \
+  "$bt/apksigner" sign --v4-signing-enabled false --ks "$VELOX_KEYSTORE" --ks-key-alias "$VELOX_KEY_ALIAS" \
     --ks-pass env:VELOX_STORE_PASS --key-pass env:VELOX_KEY_PASS --out "$apk" "$work/aligned.apk"
   "$bt/apksigner" verify "$apk"
   "$bt/aapt" dump badging "$apk" | awk '/^(package:|native-code:|targetSdkVersion:)/'

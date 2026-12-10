@@ -52,3 +52,16 @@ dt{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}dt 
 }
 @media(max-width:360px){nav a{padding:7px 10px}.signal-line{font-size:11px}.meter{display:none}.list-panel label{align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+#downloads{border-top:1px solid var(--line);padding-top:19px}.apk-links{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.apk-links a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center;font-size:14px}
+.icon-btn,.unit-switch i{background-image:radial-gradient(ellipse at 24% 0%,#ffffff1a,transparent 68%);box-shadow:inset 0 1px 1px #ffffff38,inset 0 -1px 0 #0002}
+.instrument::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;border-radius:inherit;background:linear-gradient(125deg,#ffffff09,transparent 22%,transparent 75%,#dbffc809);box-shadow:inset 0 1px 0 #ffffff19,inset 1px 0 0 #ffffff08}
+@media(max-width:720px){
+  .side{display:contents}.instrument{grid-row:1}.action{grid-row:2}.notice:not(:empty){grid-row:3}.trip-panel{grid-row:auto}.dial{width:min(100%,290px)}.instrument::before{opacity:.18}
+}
+nav{isolation:isolate;position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+nav::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:inherit;background:linear-gradient(145deg,#ffffff12,transparent 62%),var(--tint);box-shadow:inset 0 1px 1px #fff3,inset 0 0 0 1px var(--line);z-index:-1;transform:translateX(calc(var(--tab,0)*100%));transition:transform .35s cubic-bezier(.22,1.14,.35,1)}
+nav a[aria-current=page]{background:none;box-shadow:none}
+@supports (backdrop-filter:url("#glass-edge")){
+  nav::before,.unit-switch i{backdrop-filter:url("#glass-edge") blur(1.4px) saturate(1.2)}
+}
+@media(max-width:720px){nav{position:fixed;width:min(320px,calc(100% - 32px))}}

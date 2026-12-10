@@ -1,0 +1,34 @@
+name: Build Velox
+on:
+  push:
+    branches: [main, liquid-glass-android]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install toolchain
+        run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0" "ndk;28.2.13676358"
+      - name: Verify shared kernel and trip calculations
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          android/build-kernel.sh
+          git diff --exit-code -- ui/segment.wasm
+          node --test tests/trip.test.cjs
+      - name: Assemble and verify APKs
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: velox-android-preview
+          path: build/android/*.apk
