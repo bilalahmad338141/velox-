@@ -36,3 +36,24 @@ jobs:
         with:
           name: velox-android-preview
           path: build/android/*.apk
+  android-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Allow the runner to use the Android emulator accelerator
+        run: sudo setfacl -m u:"$(id -un)":rw /dev/kvm
+      - name: Boot Android 17 and exercise the downloadable APK
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          system_image="system-images;android-37.0;default;x86_64"
+          "$sdk/sdkmanager" "platform-tools" "emulator" "$system_image"
+          echo no | "$sdk/avdmanager" create avd --name velox-ci --package "$system_image" --force
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -avd velox-ci -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          timeout 240 bash -c 'adb wait-for-device && until [[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" == 1 ]]; do sleep 2; done' || { tail -60 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          python3 tests/android.py
