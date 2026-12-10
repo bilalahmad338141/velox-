@@ -1,11 +1,11 @@
 // Velox service worker: app shell offline, network-first for pages so updates land immediately.
-const VERSION = 'velox-v3.2.1';
+const VERSION = 'velox-v3.3.0';
 const SHELL = [
   './',
   'index.html',
   'manifest.json',
-  'fonts/inter-tight.woff2',
-  'fonts/barlow-condensed-300.woff2',
+  'fonts/bebas-neue.woff2',
+  'fonts/bebas-neue-ext.woff2',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png'

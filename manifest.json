@@ -8,8 +8,8 @@
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "portrait",
-  "background_color": "#0D0E13",
-  "theme_color": "#0D0E13",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "categories": ["utilities", "navigation", "travel"],
   "prefer_related_applications": false,
   "icons": [

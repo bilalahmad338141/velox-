@@ -16,7 +16,7 @@ The APK bundles the web app, so it works offline from the first launch. It uses 
 | `sw.js` | Service worker: offline shell, network first page updates |
 | `manifest.json` | PWA manifest (name, colours, icons, screenshots) |
 | `icons/` | App icon (`icon.svg`), PNG sizes, maskable and Apple touch icons |
-| `fonts/` | Self-hosted Inter Tight and Barlow Condensed (SIL Open Font License) |
+| `fonts/` | Self-hosted Bebas Neue (SIL Open Font License) |
 | `screenshots/` | Install screenshots (1080×2340) |
 | `.well-known/assetlinks.json` | Digital Asset Links for the original Android app |
 | `netlify.toml` | Netlify publish config and headers |
@@ -35,8 +35,8 @@ The APK bundles the web app, so it works offline from the first launch. It uses 
 
 ## Design
 
-- Dark: background `#0D0E13`. Light: background `#F3F4F6`. Dial colours: Glacier, Platinum, Jade.
-- Type: Inter Tight, with Barlow Condensed for the speed readout.
+- Dark: AMOLED black `#000000`. Light: background `#F3F4F6`. Dial colours: Glacier, Platinum, Jade.
+- Type: Bebas Neue throughout. Speed, stats and the logo are slanted for an italic look, in both dial and minimal views.
 - Motion uses one ease curve and honours reduced motion.
 - Hold the main button to stop a trip, so a stray tap while driving can't end it. Swipe the dial to change units. Tap the speed for the minimal view.
 

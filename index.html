@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Velox — GPS Speedometer</title>
 <meta name="description" content="Velox is a precise, minimal GPS speedometer. Live speed, trip distance, altitude and heading, right in your browser.">
-<meta name="theme-color" content="#0D0E13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
 <meta name="color-scheme" content="dark light">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,8 +18,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/barlow-condensed-300.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/bebas-neue.woff2" as="font" type="font/woff2" crossorigin>
 <script>
   (function () {
     var t = 'system', tone = 'glacier';
@@ -30,15 +29,16 @@
   })();
 </script>
 <style>
-@font-face{font-family:'Inter Tight';src:url(fonts/inter-tight.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:'Barlow Condensed';src:url(fonts/barlow-condensed-300.woff2) format('woff2');font-weight:300;font-display:swap}
+@font-face{font-family:'Bebas Neue';src:url(fonts/bebas-neue.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Bebas Neue';src:url(fonts/bebas-neue-ext.woff2) format('woff2');font-weight:400;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 /* ── Tokens ─────────────────────────────────────────────── */
 :root{
   --ease:cubic-bezier(.22,1,.36,1);
   --spring:cubic-bezier(.34,1.56,.64,1);
-  --font:'Inter Tight',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
-  --num:'Barlow Condensed','Inter Tight',ui-sans-serif,sans-serif;
+  --font:'Bebas Neue','Arial Narrow',Impact,sans-serif;
+  --num:'Bebas Neue','Arial Narrow',Impact,sans-serif;
+  --slant:skewX(-9deg);
 }
 /* Dial tones: f1 = light end, f2 = deep end, f-rgb = glow */
 [data-tone="glacier"]{--f1:#B9E6FF;--f2:#6D8BFF;--f-rgb:120,150,255}
@@ -49,13 +49,13 @@
 [data-theme="light"][data-tone="jade"]{--f1:#5FD3A8;--f2:#0E8A68;--f-rgb:14,138,104}
 
 [data-theme="dark"]{
-  --bg:#0D0E13; --bg-2:#14161D; --surface:#181A22; --surface-2:#20232D;
-  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.13);
+  --bg:#000000; --bg-2:#0A0A0D; --surface:#0E0F13; --surface-2:#17181E;
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
   --text:#F1F2F5; --text-2:#9A9DAA; --text-3:#5A5E6C;
   --label:#6E7282;
   --ok:#5CD6A0; --warn:#E8B85A; --bad:#FF5C6C;
-  --track:#232634; --needle:#F1F2F5;
-  --scrim:rgba(0,0,0,.55);
+  --track:#1A1C25; --needle:#F1F2F5;
+  --scrim:rgba(0,0,0,.7);
   color-scheme:dark;
 }
 [data-theme="light"]{
@@ -282,6 +282,25 @@ body.minimal .speed{font-size:clamp(140px,48vw,240px)}
 @media (max-height:660px){.stats{margin-top:8px}.stat{padding:10px}.cta,.reset{height:54px}.reset{width:54px}.stage{gap:8px}}
 @media (max-width:360px){.stat-v{font-size:17px}.stats{gap:6px}.stat{padding:10px 9px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+
+/* ── Bebas Neue type ───────────────────────────────────── */
+body{letter-spacing:.035em;font-synthesis:none;-webkit-font-smoothing:antialiased}
+button,output{letter-spacing:inherit}
+.brand{font-size:24px;letter-spacing:.06em;font-weight:400}
+.brand-name{display:inline-block;transform:var(--slant);padding-top:3px}
+.row-l{font-size:18px;font-weight:400;letter-spacing:.05em}.row-l span{font-size:14px;letter-spacing:.05em}
+.note{font-size:16px}.foot{font-size:14px}.toast{letter-spacing:.05em}
+.go{font-weight:400;font-size:clamp(30px,9vw,42px);letter-spacing:.08em}
+.speed{font-weight:400;letter-spacing:.01em;transform:var(--slant);font-size:clamp(68px,20vw,98px)}
+body.minimal .speed{font-size:clamp(130px,42vw,220px);line-height:.9;transform:var(--slant)}
+.unit{font-size:17px;font-weight:400;letter-spacing:.08em}
+#labels text{font-family:var(--num);font-weight:400;font-size:19px;letter-spacing:.02em}
+.units button{font-size:16px;font-weight:400;letter-spacing:.08em}
+.stat-k{font-size:14px;font-weight:400;letter-spacing:.08em}
+.stat-v{display:inline-block;font-size:27px;font-weight:400;letter-spacing:.02em;transform:var(--slant);transform-origin:left bottom}
+.stat-v small{font-size:14px;font-weight:400;letter-spacing:.04em}
+.cta{font-size:20px;font-weight:400;letter-spacing:.08em}
+.sheet h2{font-size:28px;font-weight:400;letter-spacing:.05em}
 </style>
 </head>
 <body>
@@ -292,7 +311,7 @@ body.minimal .speed{font-size:clamp(140px,48vw,240px)}
         <path d="M14.4 49.6A25 25 0 1 1 49.6 49.6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="butt" opacity=".16"/>
         <path d="M14.4 49.6A25 25 0 0 1 32 7" fill="none" stroke="var(--f2)" stroke-width="7" stroke-linecap="butt"/>
       </svg>
-      Velox
+      <span class="brand-name">Velox</span>
     </div>
     <div class="top-right">
       <div class="status" id="status" data-state="idle" role="status" aria-live="polite"><i></i><span id="status-text">GPS off</span></div>
@@ -412,7 +431,7 @@ body.minimal .speed{font-size:clamp(140px,48vw,240px)}
     <div class="row-l">Install app<span>Full screen, works offline</span></div>
     <button class="btn-accent" id="install-btn">Install</button>
   </div>
-  <p class="foot">Velox 3.2 · Swipe the dial to change units</p>
+  <p class="foot">Velox 3.3 · Swipe the dial to change units</p>
 </aside>
 
 <script>
@@ -834,7 +853,7 @@ function applyTheme() {
   const t = themePref === 'system' ? (mq.matches ? 'light' : 'dark') : themePref;
   document.documentElement.setAttribute('data-theme', t);
   document.documentElement.setAttribute('data-tone', tone);
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', t === 'light' ? '#F3F4F6' : '#0D0E13'));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', t === 'light' ? '#F3F4F6' : '#000000'));
   syncSeg('theme', themePref); syncSeg('tone', tone);
 }
 if (mq.addEventListener) mq.addEventListener('change', () => { if (themePref === 'system') applyTheme(); });
