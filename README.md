@@ -55,6 +55,8 @@ android/build.sh
 
 The script writes a signed `build/android/velox-universal.apk` and verifies it. Local builds create or reuse a preview key at `~/.android/velox-preview.p12` (set `VELOX_PREVIEW_STORE` to move it). To sign for the original package ID, set `VELOX_KEYSTORE`, `VELOX_KEY_ALIAS`, `VELOX_STORE_PASS` and optionally `VELOX_KEY_PASS`. Keep keys and passwords out of Git.
 
+In GitHub Actions the preview key comes from the `VELOX_PREVIEW_P12` repository secret (the base64 of the `.p12` file), so every release installs over the last one. Without it, each build gets a temporary key and you must uninstall before updating.
+
 GitHub Actions runs the browser test, builds the APK, and installs it on an Android 17 emulator for a live GPS run. Every push to `main`, or a manual run of **Build Velox**, publishes the APK as a GitHub Release.
 
 ## License

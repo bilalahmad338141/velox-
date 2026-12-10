@@ -28,7 +28,18 @@ jobs:
           "$RUNNER_TEMP/velox-test/bin/pip" install playwright==1.56.0
           CHROME_BINARY="$(command -v google-chrome)" "$RUNNER_TEMP/velox-test/bin/python" tests/dashboard.py
       - name: Assemble and verify the APK
-        run: android/build.sh
+        env:
+          VELOX_PREVIEW_P12: ${{ secrets.VELOX_PREVIEW_P12 }}
+        run: |
+          # A fixed preview key lets new APKs install over older ones.
+          # Without the secret (e.g. fork PRs) the build uses a throwaway key.
+          if [[ -n "$VELOX_PREVIEW_P12" ]]; then
+            mkdir -p "$HOME/.android"
+            printf '%s' "$VELOX_PREVIEW_P12" | base64 -d > "$HOME/.android/velox-preview.p12"
+          else
+            echo "::warning::VELOX_PREVIEW_P12 secret not set; APK signed with a temporary key"
+          fi
+          android/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: velox-android-preview
