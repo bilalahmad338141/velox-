@@ -21,22 +21,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install toolchain
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" "ndk;28.2.13676358"'
-      - name: Verify shared kernel and trip calculations
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          android/build-kernel.sh
-          git diff --exit-code -- ui/segment.wasm
-          node --test tests/trip.test.cjs
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0"'
       - name: Exercise dashboard and offline reload
         run: |
           python3 -m venv "$RUNNER_TEMP/velox-test"
           "$RUNNER_TEMP/velox-test/bin/pip" install playwright==1.56.0
           CHROME_BINARY="$(command -v google-chrome)" "$RUNNER_TEMP/velox-test/bin/python" tests/dashboard.py
-      - name: Assemble and verify APKs
-        run: |
-          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
-          android/build.sh
+      - name: Assemble and verify the APK
+        run: android/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: velox-android-preview
@@ -88,7 +80,7 @@ jobs:
         run: |
           cd apk
           sha256sum velox-*.apk > SHA256SUMS
-          tag="v2.0.$GITHUB_RUN_NUMBER"
-          gh release create "$tag" velox-arm64-v8a.apk velox-universal.apk SHA256SUMS \
+          tag="v3.2.$GITHUB_RUN_NUMBER"
+          gh release create "$tag" velox-universal.apk SHA256SUMS \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Velox $tag" \
-            --notes "velox-arm64-v8a.apk: Pixel 8 and other ARM64 phones. velox-universal.apk: any Android 8+ device. Both are preview builds (package com.hassanahmad.velox.preview), tested on an Android emulator in CI."
+            --notes "velox-universal.apk runs on every Android 8+ phone, Pixel 8 included. Preview build (package com.hassanahmad.velox.preview), tested on an Android emulator in CI."

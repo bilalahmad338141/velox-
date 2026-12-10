@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="120" height="48" viewBox="0 0 120 48" preserveAspectRatio="none">
-  <defs>
-    <linearGradient id="x"><stop stop-color="#218080"/><stop offset=".13" stop-color="#808080"/><stop offset=".87" stop-color="#808080"/><stop offset="1" stop-color="#df8080"/></linearGradient>
-    <linearGradient id="y" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#802180"/><stop offset=".22" stop-color="#802180" stop-opacity="0"/><stop offset=".78" stop-color="#80df80" stop-opacity="0"/><stop offset="1" stop-color="#80df80"/></linearGradient>
-  </defs>
-  <rect width="120" height="48" fill="url(#x)"/><rect width="120" height="48" fill="url(#y)"/>
-</svg>

@@ -1,83 +1,929 @@
-<!doctype html>
-<html lang="en" data-theme="dark">
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-tone="glacier">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101713">
-  <meta name="description" content="A private, offline-ready GPS speedometer and trip computer.">
-  <link rel="icon" href="launchericon-192x192.png">
-  <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="ui/dashboard.css">
-  <title>Velox · GPS Speedometer</title>
-  <script defer src="ui/trip.js"></script>
-  <script defer src="ui/dashboard.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Velox — GPS Speedometer</title>
+<meta name="description" content="Velox is a precise, minimal GPS speedometer. Live speed, trip distance, altitude and heading, right in your browser.">
+<meta name="theme-color" content="#0D0E13" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
+<meta name="color-scheme" content="dark light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Velox">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Velox — GPS Speedometer">
+<meta property="og:description" content="A precise, minimal GPS speedometer.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-300.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  (function () {
+    var t = 'system', tone = 'glacier';
+    try { t = localStorage.getItem('velox-theme') || 'system'; tone = localStorage.getItem('velox-tone') || 'glacier'; } catch (e) {}
+    if (t === 'system') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.setAttribute('data-tone', tone);
+  })();
+</script>
+<style>
+@font-face{font-family:'Inter Tight';src:url(fonts/inter-tight.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Barlow Condensed';src:url(fonts/barlow-condensed-300.woff2) format('woff2');font-weight:300;font-display:swap}
+
+/* ── Tokens ─────────────────────────────────────────────── */
+:root{
+  --ease:cubic-bezier(.22,1,.36,1);
+  --spring:cubic-bezier(.34,1.56,.64,1);
+  --font:'Inter Tight',ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --num:'Barlow Condensed','Inter Tight',ui-sans-serif,sans-serif;
+}
+/* Dial tones: f1 = light end, f2 = deep end, f-rgb = glow */
+[data-tone="glacier"]{--f1:#B9E6FF;--f2:#6D8BFF;--f-rgb:120,150,255}
+[data-tone="platinum"]{--f1:#FFFFFF;--f2:#8E99AB;--f-rgb:200,210,225}
+[data-tone="jade"]{--f1:#B6F5DA;--f2:#2BB389;--f-rgb:60,200,150}
+[data-theme="light"][data-tone="glacier"]{--f1:#7FB2FF;--f2:#3E5BF0;--f-rgb:62,91,240}
+[data-theme="light"][data-tone="platinum"]{--f1:#9AA3B2;--f2:#2B313C;--f-rgb:43,49,60}
+[data-theme="light"][data-tone="jade"]{--f1:#5FD3A8;--f2:#0E8A68;--f-rgb:14,138,104}
+
+[data-theme="dark"]{
+  --bg:#0D0E13; --bg-2:#14161D; --surface:#181A22; --surface-2:#20232D;
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.13);
+  --text:#F1F2F5; --text-2:#9A9DAA; --text-3:#5A5E6C;
+  --label:#6E7282;
+  --ok:#5CD6A0; --warn:#E8B85A; --bad:#FF5C6C;
+  --track:#232634; --needle:#F1F2F5;
+  --scrim:rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --bg:#F3F4F6; --bg-2:#EAEBEF; --surface:#FFFFFF; --surface-2:#F7F8FA;
+  --line:rgba(13,14,19,.08); --line-2:rgba(13,14,19,.15);
+  --text:#12131A; --text-2:#646875; --text-3:#A3A6B1;
+  --label:#9A9DA8;
+  --ok:#159A60; --warn:#B9820F; --bad:#D9344A;
+  --track:#E1E3EA; --needle:#12131A;
+  --scrim:rgba(20,20,26,.28);
+  color-scheme:light;
+}
+:root{--accent:var(--f2)}
+
+/* ── Base ───────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--font);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  -webkit-tap-highlight-color:transparent;overflow:hidden;
+  font-feature-settings:"tnum","cv11";
+  transition:background-color .5s var(--ease),color .5s var(--ease);
+  -webkit-user-select:none;user-select:none;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--f2);outline-offset:3px;border-radius:10px}
+
+.app{
+  position:relative;z-index:1;height:100%;max-width:460px;margin:0 auto;
+  display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 18px);
+}
+
+/* ── Top bar ────────────────────────────────────────────── */
+.top{display:flex;align-items:center;justify-content:space-between;height:44px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+.top-right{display:flex;align-items:center;gap:8px}
+.status{
+  display:flex;align-items:center;gap:8px;height:34px;padding:0 13px 0 12px;
+  border-radius:999px;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line);
+  font-size:13px;font-weight:500;color:var(--text-2);
+}
+.status i{width:7px;height:7px;border-radius:50%;background:var(--text-3);position:relative;transition:background .4s var(--ease)}
+.status i::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1.5px solid currentColor;opacity:0}
+.status[data-state="search"] i,.status[data-state="approx"] i,.status[data-state="weak"] i{background:var(--warn);color:var(--warn)}
+.status[data-state="lock"] i{background:var(--ok);color:var(--ok)}
+.status[data-state="error"] i{background:var(--bad)}
+.status[data-state="search"] i::after{animation:ping 1.6s var(--ease) infinite}
+.status[data-state="lock"] i::after{animation:ping 2.8s var(--ease) infinite}
+@keyframes ping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2);opacity:0}}
+.icon-btn{
+  width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--text-2);
+  transition:color .2s,transform .3s var(--spring);
+}
+.icon-btn:active{transform:scale(.88)}
+
+/* ── Dial ───────────────────────────────────────────────── */
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.meter{position:relative;width:min(100%,400px,55vh);aspect-ratio:360/340;touch-action:pan-y}
+.meter>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#stop-1{stop-color:var(--f1)} #stop-2{stop-color:var(--f2)}
+#band-1{stop-color:var(--f2)} #band-2{stop-color:var(--f2)}
+#needle-a,#needle-b{stop-color:var(--needle)}
+#ring{stroke:var(--track)}
+.meter.idle #ring{stroke:url(#g-fill);filter:drop-shadow(0 0 10px rgba(var(--f-rgb),.55))}
+#fill{filter:drop-shadow(0 0 12px rgba(var(--f-rgb),.35))}
+#fill,#band{opacity:0;transition:opacity .4s var(--ease)}
+.meter.live #fill.on,.meter.live #band.on{opacity:1}
+#needle{opacity:0;transition:opacity .45s var(--ease)}
+.meter.live #needle{opacity:1;transition-delay:.05s}
+#labels text{
+  fill:var(--label);font-family:var(--font);font-size:15px;font-weight:600;letter-spacing:-.01em;
+  opacity:0;transition:opacity .35s var(--ease),fill .25s var(--ease);
+}
+.meter.live #labels text{opacity:1;transition-delay:calc(var(--i) * 70ms + 150ms),0s}
+#labels text.on{fill:var(--text)}
+#limit-mark{stroke:var(--bad);opacity:0;transition:opacity .4s}
+.meter.live #limit-mark.on{opacity:.95}
+
+.go{
+  position:absolute;left:50%;top:50.6%;transform:translate(-50%,-50%);
+  width:44%;aspect-ratio:1;border-radius:50%;
+  display:grid;place-items:center;
+  font-size:clamp(24px,7.5vw,34px);font-weight:500;letter-spacing:.04em;color:var(--text);
+  transition:opacity .25s var(--ease),transform .4s var(--spring);
+}
+.go:active{transform:translate(-50%,-50%) scale(.95)}
+.meter:not(.idle) .go{opacity:0;pointer-events:none}
+
+.readout{
+  position:absolute;left:0;right:0;top:69%;display:flex;flex-direction:column;align-items:center;
+  pointer-events:none;opacity:0;transform:translateY(6px);
+  transition:opacity .45s var(--ease),transform .55s var(--ease);
+}
+.meter.live .readout{opacity:1;transform:none;transition-delay:.75s}
+.speed{
+  font-family:var(--num);font-weight:300;font-size:clamp(58px,17vw,84px);line-height:.95;letter-spacing:.005em;
+  pointer-events:auto;cursor:pointer;transition:color .35s var(--ease);
+}
+.unit{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:14px;font-weight:500;color:var(--text-2)}
+.unit svg{width:16px;height:16px;color:var(--f2);transition:transform .6s var(--ease),opacity .3s}
+.unit svg.off{opacity:.35}
+body.over .speed{color:var(--bad)}
+
+/* Minimal view: just the number */
+.meter>svg{transition:opacity .45s var(--ease),transform .55s var(--ease)}
+body.minimal .meter>svg,body.minimal .go{opacity:0;pointer-events:none}
+body.minimal .readout{top:50%;transform:translateY(-50%);opacity:1}
+body.minimal .speed{font-size:clamp(140px,48vw,240px)}
+
+/* Unit switch */
+.units{
+  display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;position:relative;
+  padding:4px;border-radius:999px;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line);
+}
+.units button{position:relative;z-index:1;height:32px;padding:0 16px;border-radius:999px;font-size:13px;font-weight:500;color:var(--text-3);transition:color .3s var(--ease)}
+.units button[aria-checked="true"]{color:var(--text)}
+.units .thumb{
+  position:absolute;top:4px;bottom:4px;left:4px;border-radius:999px;background:var(--surface-2);
+  box-shadow:inset 0 0 0 1px var(--line-2),0 1px 3px rgba(0,0,0,.18);
+  transition:transform .5s var(--spring),width .5s var(--ease);
+}
+[data-theme="light"] .units .thumb{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1px var(--line)}
+
+/* ── Stats ──────────────────────────────────────────────── */
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}
+.stat{padding:12px 12px 11px;border-radius:16px;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line)}
+.stat-k{display:block;font-size:12px;font-weight:500;color:var(--text-3);margin-bottom:6px}
+.stat-v{font-size:20px;font-weight:600;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.stat-v small{font-size:11px;font-weight:500;color:var(--text-3);margin-left:2px;letter-spacing:0}
+.stat-v.bump{animation:bump .5s var(--ease)}
+@keyframes bump{30%{color:var(--f1)}}
+
+/* ── Primary action ─────────────────────────────────────── */
+.action{margin-top:12px;display:flex;gap:10px}
+.cta{
+  --hold:0;
+  flex:1;height:60px;border-radius:999px;position:relative;overflow:hidden;isolation:isolate;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:var(--text);color:var(--bg);font-size:16px;font-weight:600;letter-spacing:-.01em;
+  transition:transform .35s var(--spring),background-color .45s var(--ease),color .45s var(--ease),box-shadow .45s var(--ease);
+  touch-action:none;
+}
+.cta:active{transform:scale(.97)}
+.cta::before{
+  content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:linear-gradient(90deg,var(--f1),var(--f2));
+  transform:scaleX(var(--hold));transform-origin:left;opacity:.55;
+}
+.cta .dot{width:8px;height:8px;border-radius:50%;background:var(--f2)}
+.cta.on{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
+.cta.on .dot{animation:breathe 1.6s ease-in-out infinite}
+.cta .time{font-size:15px;font-weight:500;color:var(--text-2);display:none}
+.cta.on .time{display:inline}
+.cta.holding .time{color:var(--text)}
+@keyframes breathe{50%{transform:scale(.5);opacity:.45}}
+.reset{
+  width:60px;height:60px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--text-2);
+  transition:transform .4s var(--spring),color .2s;
+}
+.reset:active{transform:scale(.9) rotate(-40deg)}
+.note{min-height:18px;margin-top:10px;text-align:center;font-size:13px;color:var(--text-2);transition:opacity .3s}
+.note.err{color:var(--bad)}
+
+/* ── Sheet ──────────────────────────────────────────────── */
+.scrim{position:fixed;inset:0;z-index:20;background:var(--scrim);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;pointer-events:none;transition:opacity .4s var(--ease)}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;z-index:21;left:50%;bottom:0;width:100%;max-width:460px;
+  transform:translate(-50%,105%);transition:transform .55s var(--ease);
+  background:var(--surface);border-radius:26px 26px 0 0;box-shadow:inset 0 1px 0 var(--line-2);
+  padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);
+}
+.sheet.open{transform:translate(-50%,0);box-shadow:inset 0 1px 0 var(--line-2),0 -20px 60px rgba(0,0,0,.25)}
+.sheet:focus{outline:none}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--line-2);margin:0 auto 14px}
+.sheet h2{font-size:20px;font-weight:600;letter-spacing:-.025em;margin-bottom:6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 0;border-top:1px solid var(--line)}
+.row-l{font-size:15px;font-weight:500}
+.row-l span{display:block;font-size:13px;font-weight:400;color:var(--text-3);margin-top:2px}
+.seg{display:inline-grid;grid-auto-flow:column;gap:2px;padding:3px;border-radius:999px;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line)}
+.seg button{height:30px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:500;color:var(--text-2);transition:background .3s var(--ease),color .3s}
+.seg button[aria-checked="true"]{background:var(--surface-2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line-2)}
+[data-theme="light"] .seg button[aria-checked="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.08),inset 0 0 0 1px var(--line)}
+.tones{display:flex;gap:10px}
+.tones button{width:30px;height:30px;border-radius:50%;position:relative;transition:transform .35s var(--spring)}
+.tones button::after{content:'';position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 1.5px var(--text);opacity:0;transition:opacity .25s}
+.tones button[aria-checked="true"]::after{opacity:1}
+.tones button:active{transform:scale(.88)}
+.tones [data-v="glacier"]{background:linear-gradient(135deg,#B9E6FF,#6D8BFF)}
+.tones [data-v="platinum"]{background:linear-gradient(135deg,#FFFFFF,#8E99AB)}
+.tones [data-v="jade"]{background:linear-gradient(135deg,#B6F5DA,#2BB389)}
+.switch{width:46px;height:28px;border-radius:999px;background:var(--line-2);position:relative;transition:background .35s var(--ease);flex:none}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .45s var(--spring)}
+.switch[aria-checked="true"]{background:var(--f2)}
+.switch[aria-checked="true"]::after{transform:translateX(18px)}
+.stepper{display:flex;align-items:center;gap:4px;padding:3px;border-radius:999px;background:var(--bg-2);box-shadow:inset 0 0 0 1px var(--line)}
+.stepper button{width:30px;height:30px;border-radius:50%;font-size:18px;line-height:1;color:var(--text-2);transition:background .2s,transform .3s var(--spring)}
+.stepper button:active{transform:scale(.85);background:var(--surface-2)}
+.stepper output{min-width:74px;text-align:center;font-size:14px;font-weight:600}
+.btn-accent{height:34px;padding:0 16px;border-radius:999px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600}
+.btn-ghost{height:34px;padding:0 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line-2);font-size:14px;font-weight:500}
+.foot{margin-top:10px;font-size:12px;color:var(--text-3);text-align:center}
+
+/* ── Toast ──────────────────────────────────────────────── */
+.toast{
+  position:fixed;z-index:15;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);
+  transform:translate(-50%,16px);opacity:0;pointer-events:none;
+  display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:999px;
+  background:var(--surface);box-shadow:inset 0 0 0 1px var(--line-2),0 10px 40px rgba(0,0,0,.25);
+  font-size:14px;font-weight:500;white-space:nowrap;transition:opacity .45s var(--ease),transform .5s var(--spring);
+}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+
+/* ── Entrance ───────────────────────────────────────────── */
+.in{opacity:0;transform:translateY(12px);animation:rise .9s var(--ease) forwards}
+.d1{animation-delay:.06s}.d2{animation-delay:.14s}.d3{animation-delay:.22s}.d4{animation-delay:.3s}
+@keyframes rise{to{opacity:1;transform:none}}
+
+@media (max-height:660px){.stats{margin-top:8px}.stat{padding:10px}.cta,.reset{height:54px}.reset{width:54px}.stage{gap:8px}}
+@media (max-width:360px){.stat-v{font-size:17px}.stats{gap:6px}.stat{padding:10px 9px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}
+</style>
 </head>
 <body>
-  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
-    <symbol id="i-drive" viewBox="0 0 24 24"><path d="M3 17a9 9 0 1 1 18 0M12 15l5-6M5 17h2m10 0h2"/><circle cx="12" cy="15" r="1.5"/></symbol>
-    <symbol id="i-trips" viewBox="0 0 24 24"><path d="M4 6h16M4 12h12M4 18h8"/></symbol>
-    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></symbol>
-    <symbol id="i-distance" viewBox="0 0 24 24"><circle cx="5" cy="17" r="2"/><circle cx="19" cy="7" r="2"/><path d="M5 15v-4a4 4 0 0 1 7-2l1 2a3 3 0 0 0 6-1V9"/></symbol>
-    <symbol id="i-max" viewBox="0 0 24 24"><path d="m3 17 6-6 4 3 8-9m-6 0h6v6"/></symbol>
-    <symbol id="i-average" viewBox="0 0 24 24"><path d="M2 13h4l3-6 5 11 3-7h5"/></symbol>
-    <symbol id="i-alt" viewBox="0 0 24 24"><path d="m2 19 8-14 4 7 2-3 6 10Zm5-9 3 2 2-3"/></symbol>
-    <symbol id="i-focus" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v6l3 2"/></symbol>
-    <symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 19v-3m5 3v-6m5 6V9m5 10V5"/></symbol>
-  </defs></svg>
-  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false"><defs>
-    <filter id="glass-edge" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage href="ui/lens.svg" x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" result="edges"/>
-      <feDisplacementMap in="SourceGraphic" in2="edges" scale="8" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </defs></svg>
-  <div class="shell">
-    <header class="top"><a class="brand" href="#drive" aria-label="Velox dashboard"><svg viewBox="0 0 44 30" aria-hidden="true"><path fill="currentColor" d="M0 4h8l6 13L25 4h9L13 28zM31 15l9-11h4L32 19z"/></svg>VELOX</a>
-      <nav aria-label="Main navigation">
-        <a href="#drive" aria-current="page"><svg><use href="#i-drive"/></svg>Drive</a>
-        <a href="#trips"><svg><use href="#i-trips"/></svg>Trips</a>
-        <a href="#settings"><svg><use href="#i-settings"/></svg>Settings</a>
-      </nav>
-      <div class="status" role="status"><i></i><span id="status">GPS standby</span></div>
-    </header>
-    <main>
-      <section id="drive" class="page">
-        <h1>Speedometer<span>.</span></h1>
-        <div class="dashboard">
-          <section class="glass instrument" aria-label="Speed gauge">
-            <div class="instrument-head"><span class="eyebrow"><i></i>Live speed</span><button id="focus" class="icon-btn" aria-label="Toggle focus view" aria-pressed="false" title="Focus view"><svg><use href="#i-focus"/></svg></button></div>
-            <div class="dial">
-              <svg id="dial-face" viewBox="0 0 360 265" aria-hidden="true"><g id="dial-art"></g></svg>
-              <div class="reading"><strong id="speed">0</strong><span id="speed-unit">km/h</span></div>
-              <div class="heading"><span id="heading-arrow" aria-hidden="true">↑</span><span id="direction">—</span></div>
-            </div>
-            <div class="unit-switch" role="group" aria-label="Speed unit"><i></i><button data-unit="kmh" aria-pressed="true">km/h</button><button data-unit="mph" aria-pressed="false">mph</button><button data-unit="ms" aria-pressed="false">m/s</button></div>
-          </section>
-          <div class="side">
-            <section class="glass trip-panel">
-              <div class="section-head"><h2>Trip computer</h2><span class="duration"><svg><use href="#i-clock"/></svg><time id="elapsed">00:00</time></span></div>
-              <dl class="metrics">
-                <div><dt><svg><use href="#i-distance"/></svg>Distance</dt><dd><b id="distance">0.00</b> <small id="distance-unit">km</small></dd></div>
-                <div><dt><svg><use href="#i-max"/></svg>Top speed</dt><dd><b id="maximum">0</b> <small class="speed-unit">km/h</small></dd></div>
-                <div><dt><svg><use href="#i-average"/></svg>Average</dt><dd><b id="average">0</b> <small class="speed-unit">km/h</small></dd></div>
-                <div><dt><svg><use href="#i-alt"/></svg>Altitude</dt><dd><b id="altitude">—</b> <small>m</small></dd></div>
-              </dl>
-            </section>
-            <section class="glass signal-panel"><div class="section-head"><h2>GPS signal</h2><svg><use href="#i-signal"/></svg></div><div class="signal-line"><span id="accuracy">Awaiting location</span><div class="meter" aria-hidden="true"><i></i></div></div></section>
-            <button class="action" id="tracking"><i></i><span>Start tracking</span></button>
-            <p class="notice" id="notice" role="status"></p>
-          </div>
+<main class="app">
+  <header class="top in">
+    <div class="brand" aria-label="Velox">
+      <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M14.4 49.6A25 25 0 1 1 49.6 49.6" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="butt" opacity=".16"/>
+        <path d="M14.4 49.6A25 25 0 0 1 32 7" fill="none" stroke="var(--f2)" stroke-width="7" stroke-linecap="butt"/>
+      </svg>
+      Velox
+    </div>
+    <div class="top-right">
+      <div class="status" id="status" data-state="idle" role="status" aria-live="polite"><i></i><span id="status-text">GPS off</span></div>
+      <button class="icon-btn" id="open-settings" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="stage in d1">
+    <div class="meter idle" id="meter">
+      <svg viewBox="0 0 360 340" aria-hidden="true">
+        <defs>
+          <linearGradient id="g-fill" gradientUnits="userSpaceOnUse" x1="0" y1="20" x2="0" y2="300">
+            <stop id="stop-1" offset="0"/>
+            <stop id="stop-2" offset="1"/>
+          </linearGradient>
+          <radialGradient id="g-band" gradientUnits="userSpaceOnUse" cx="180" cy="172" r="138">
+            <stop id="band-1" offset=".5" stop-opacity="0"/>
+            <stop id="band-2" offset="1" stop-opacity=".32"/>
+          </radialGradient>
+          <linearGradient id="g-needle" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="86">
+            <stop id="needle-a" offset="0" stop-opacity="0"/>
+            <stop id="needle-b" offset="1" stop-opacity=".95"/>
+          </linearGradient>
+        </defs>
+        <path id="band" fill="none" stroke="url(#g-band)" stroke-width="66" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="1000"/>
+        <path id="ring" fill="none" stroke-width="3"/>
+        <path id="fill" fill="none" stroke="url(#g-fill)" stroke-width="26" pathLength="1000" stroke-dasharray="1000 1000" stroke-dashoffset="1000"/>
+        <g id="labels" text-anchor="middle"></g>
+        <line id="limit-mark" stroke-width="3" stroke-linecap="round"/>
+        <g id="needle"><path id="needle-shape" fill="url(#g-needle)"/></g>
+      </svg>
+      <button class="go" id="go" aria-label="Start tracking">Start</button>
+      <div class="readout">
+        <div class="speed" id="speed" role="button" tabindex="0" aria-label="Current speed. Tap to switch view">0</div>
+        <div class="unit">
+          <svg id="compass" class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" opacity=".45"/><path d="M12 6l3.5 9L12 13l-3.5 2z" fill="currentColor"/></svg>
+          <span id="unit-label">km/h</span><span id="heading-text"></span>
         </div>
-      </section>
-      <section id="trips" class="page" hidden><h1>Trips<span>.</span></h1><div id="trip-list" class="glass list-panel"></div></section>
-      <section id="settings" class="page" hidden><h1>Settings<span>.</span></h1><div class="glass list-panel">
-        <label>Appearance<select id="theme"><option value="dark">Dark glass</option><option value="light">Light glass</option></select></label>
-        <label>Dashboard view<select id="view"><option value="gauge">Instrument dial</option><option value="minimal">Focus view</option></select></label>
-        <label>Speed unit<select id="unit"><option value="kmh">Kilometres per hour</option><option value="mph">Miles per hour</option><option value="ms">Metres per second</option></select></label>
-        <div id="downloads"><h2>Android downloads</h2><div class="apk-links"><a href="https://github.com/bilalahmad338141/velox-/releases/latest/download/velox-arm64-v8a.apk" rel="noopener">Pixel / ARM64 APK ↓</a><a href="https://github.com/bilalahmad338141/velox-/releases/latest/download/velox-universal.apk" rel="noopener">Universal APK ↓</a></div></div>
-        <button id="install" class="secondary" hidden>Install web app</button>
-      </div></section>
-    </main>
+      </div>
+    </div>
+    <div class="units in d2" id="units" role="radiogroup" aria-label="Units">
+      <span class="thumb" id="units-thumb"></span>
+      <button role="radio" data-unit="kmh">km/h</button>
+      <button role="radio" data-unit="mph">mph</button>
+      <button role="radio" data-unit="ms">m/s</button>
+    </div>
+  </section>
+
+  <section class="stats in d3" aria-label="Trip">
+    <div class="stat"><span class="stat-k">Max</span><span class="stat-v" id="stat-max">0</span></div>
+    <div class="stat"><span class="stat-k">Average</span><span class="stat-v" id="stat-avg">0</span></div>
+    <div class="stat"><span class="stat-k">Distance</span><span class="stat-v"><span id="stat-dist">0.00</span><small id="dist-unit">km</small></span></div>
+    <div class="stat"><span class="stat-k">Altitude</span><span class="stat-v"><span id="stat-alt">—</span><small>m</small></span></div>
+  </section>
+
+  <div class="action in d4">
+    <button class="cta" id="cta"><span class="dot"></span><span id="cta-label">Start</span><span class="time" id="cta-time">00:00</span></button>
+    <button class="reset" id="reset" aria-label="Reset trip" hidden>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+    </button>
   </div>
+  <p class="note" id="note" aria-live="polite"></p>
+</main>
+
+<div class="toast" id="toast">
+  <span>Add Velox to your home screen</span>
+  <button class="btn-ghost" id="toast-close">Not now</button>
+  <button class="btn-accent" id="toast-install">Install</button>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sheet-title" aria-hidden="true">
+  <div class="grab"></div>
+  <h2 id="sheet-title">Settings</h2>
+  <div class="row">
+    <div class="row-l">Dial colour</div>
+    <div class="tones" role="radiogroup" data-setting="tone">
+      <button role="radio" data-v="glacier" aria-label="Glacier"></button>
+      <button role="radio" data-v="platinum" aria-label="Platinum"></button>
+      <button role="radio" data-v="jade" aria-label="Jade"></button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="row-l">Speed alert<span>Vibrates and turns red above this</span></div>
+    <div class="stepper">
+      <button id="lim-dn" aria-label="Lower alert">−</button>
+      <output id="lim-val">Off</output>
+      <button id="lim-up" aria-label="Raise alert">+</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="row-l">Display<span>Or tap the speed</span></div>
+    <div class="seg" role="radiogroup" data-setting="view">
+      <button role="radio" data-v="gauge">Dial</button>
+      <button role="radio" data-v="minimal">Minimal</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="row-l">Appearance</div>
+    <div class="seg" role="radiogroup" data-setting="theme">
+      <button role="radio" data-v="system">Auto</button>
+      <button role="radio" data-v="dark">Dark</button>
+      <button role="radio" data-v="light">Light</button>
+    </div>
+  </div>
+  <div class="row">
+    <div class="row-l">Keep screen on<span>While tracking</span></div>
+    <button class="switch" id="wake-switch" role="switch" aria-label="Keep screen on"></button>
+  </div>
+  <div class="row">
+    <div class="row-l">Haptics</div>
+    <button class="switch" id="haptic-switch" role="switch" aria-label="Haptics"></button>
+  </div>
+  <div class="row" id="install-row" hidden>
+    <div class="row-l">Install app<span>Full screen, works offline</span></div>
+    <button class="btn-accent" id="install-btn">Install</button>
+  </div>
+  <p class="foot">Velox 3.2 · Swipe the dial to change units</p>
+</aside>
+
+<script>
+'use strict';
+{
+/* ── Store ─────────────────────────────────────────────── */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('velox-' + k); return v === null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('velox-' + k, v); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ── Units & scale ─────────────────────────────────────────
+   Nine marks at equal spacing; values between are linear, so
+   everyday speeds get most of the dial. */
+const UNITS = {
+  kmh: { conv: v => v * 3.6,     label: 'km/h', marks: [0, 10, 20, 40, 60, 80, 120, 160, 240], dist: 'km', distConv: km => km, step: 10, first: 60 },
+  mph: { conv: v => v * 2.23694, label: 'mph',  marks: [0, 5, 10, 20, 30, 50, 70, 100, 150],  dist: 'mi', distConv: km => km * 0.621371, step: 5, first: 40 },
+  ms:  { conv: v => v,           label: 'm/s',  marks: [0, 2, 5, 10, 15, 20, 30, 45, 70],      dist: 'km', distConv: km => km, step: 2, first: 16 }
+};
+const UNIT_ORDER = ['kmh', 'mph', 'ms'];
+const TONES = ['glacier', 'platinum', 'jade'];
+let unit = store.get('unit', 'kmh'); if (!UNITS[unit]) unit = 'kmh';
+let viewMode = store.get('view', 'gauge') === 'minimal' ? 'minimal' : 'gauge';
+let themePref = store.get('theme', 'system'); if (!['system', 'dark', 'light'].includes(themePref)) themePref = 'system';
+let tone = store.get('tone', 'glacier'); if (!TONES.includes(tone)) tone = 'glacier';
+let keepAwake = store.get('wake', '1') === '1';
+let haptics = store.get('haptics', '1') === '1';
+let limitMS = parseFloat(store.get('limit', '0')) || 0;
+
+const toDisplay = ms => Math.round(UNITS[unit].conv(ms));
+const buzz = p => { if (haptics && navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+
+function frac(v) {
+  const m = UNITS[unit].marks, n = m.length - 1;
+  if (v <= 0) return 0;
+  if (v >= m[n]) return 1;
+  let i = 0; while (v > m[i + 1]) i++;
+  return (i + (v - m[i]) / (m[i + 1] - m[i])) / n;
+}
+
+/* ── Trip state ────────────────────────────────────────── */
+let tracking = false, watchId = null, stopTimer = null;
+let sourceMode = 'none';
+let maxSpeed = 0, currentSpeedMS = 0;
+let lastLat = null, lastLon = null, totalDistKm = 0;
+let lastFixTime = 0, anchorTime = 0, staleTimer = null, clockTimer = null;
+let tripStart = 0, tripElapsed = 0;
+const STALE_MS = 15000, MAX_ACC = 35;
+let needleSpeed = 0;
+let overLimit = false;
+
+/* ── Geometry ──────────────────────────────────────────── */
+const CX = 180, CY = 172, R = 138, TRACK_W = 26, A0 = -135, SW = 270, NS = 'http://www.w3.org/2000/svg';
+const polar = (deg, r) => { const a = (deg - 90) * Math.PI / 180; return { x: CX + r * Math.cos(a), y: CY + r * Math.sin(a) }; };
+// Arc centred on 6 o'clock gap: gap = 0 draws a full circle
+function ringPath(r, gap) {
+  const start = -180 + gap / 2, sweep = 360 - gap;
+  if (sweep >= 359.9) {
+    const a = polar(0, r), b = polar(180, r);
+    return `M${a.x} ${a.y} A${r} ${r} 0 1 1 ${b.x} ${b.y} A${r} ${r} 0 1 1 ${a.x} ${a.y}`;
+  }
+  const s = polar(start, r), e = polar(start + sweep, r);
+  return `M${s.x.toFixed(2)} ${s.y.toFixed(2)} A${r} ${r} 0 ${sweep > 180 ? 1 : 0} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
+}
+function setRing(r, w, gap) {
+  const ring = $('ring');
+  ring.setAttribute('d', ringPath(r, gap));
+  ring.setAttribute('stroke-width', w.toFixed(2));
+}
+
+let lastShown = -1, lastLit = -2;
+function buildDial(animate) {
+  $('fill').setAttribute('d', ringPath(R, 90));
+  $('band').setAttribute('d', ringPath(R - 13 - 33, 90));
+  const base = CY - 32, tip = CY - 86;
+  // Tapered blade: wide, soft base fading out; narrow bright tip
+  $('needle-shape').setAttribute('d', `M${CX - 7.5} ${base} L${CX + 7.5} ${base} L${CX + 1.8} ${tip} Q${CX} ${tip - 1.5} ${CX - 1.8} ${tip} Z`);
+
+  const draw = () => {
+    const u = UNITS[unit], n = u.marks.length - 1, g = $('labels');
+    g.textContent = '';
+    u.marks.forEach((v, i) => {
+      const p = polar(A0 + (i / n) * SW, R - 40);
+      const t = document.createElementNS(NS, 'text');
+      t.setAttribute('x', p.x.toFixed(1)); t.setAttribute('y', (p.y + 5.5).toFixed(1));
+      t.style.setProperty('--i', i);
+      t.textContent = v;
+      g.appendChild(t);
+    });
+    $('unit-label').textContent = u.label;
+    $('dist-unit').textContent = u.dist;
+    lastLit = -2;
+    positionLimit();
+  };
+  if (animate && meterState === 'live') {
+    const g = $('labels');
+    g.style.transition = 'opacity .18s'; g.style.opacity = 0;
+    setTimeout(() => { draw(); [...g.children].forEach(t => t.style.transitionDelay = '0s'); g.style.opacity = 1; }, 180);
+  } else draw();
+}
+
+function positionLimit() {
+  const lm = $('limit-mark');
+  lm.classList.toggle('on', limitMS > 0);
+  if (limitMS > 0) {
+    const deg = A0 + frac(UNITS[unit].conv(limitMS)) * SW, a = polar(deg, R - 16), b = polar(deg, R + 16);
+    lm.setAttribute('x1', a.x); lm.setAttribute('y1', a.y); lm.setAttribute('x2', b.x); lm.setAttribute('y2', b.y);
+  }
+}
+
+function render(val) {
+  const f = frac(val), on = val > 0.15;
+  const off = (1000 * (1 - f)).toFixed(1);
+  $('fill').setAttribute('stroke-dashoffset', off);
+  $('band').setAttribute('stroke-dashoffset', off);
+  $('fill').classList.toggle('on', on); $('band').classList.toggle('on', on);
+  $('needle').setAttribute('transform', `rotate(${(A0 + f * SW).toFixed(2)} ${CX} ${CY})`);
+  const shown = Math.round(val);
+  if (shown !== lastShown) { $('speed').textContent = shown; lastShown = shown; }
+  const lit = on ? Math.floor(f * (UNITS[unit].marks.length - 1) + 1e-6) : -1;
+  if (lit !== lastLit) { [...$('labels').children].forEach((t, i) => t.classList.toggle('on', i <= lit)); lastLit = lit; }
+}
+
+/* ── Dial open / close animation ───────────────────────────
+   idle ring → thick disc → full track → gap opens at the bottom
+   → needle → labels one by one → speed readout. */
+const IDLE = { r: R * 0.5, w: 3, gap: 0 }, DISC = { r: R * 0.42, w: 64, gap: 0 }, FULL = { r: R, w: TRACK_W, gap: 0 }, OPEN = { r: R, w: TRACK_W, gap: 90 };
+let meterState = 'idle', morphRaf = null, closeWait = null, ringNow = { ...IDLE };
+const lerp = (a, b, t) => a + (b - a) * t;
+const eOut = t => 1 - Math.pow(1 - t, 3), eInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+function morph(steps, done) {
+  cancelAnimationFrame(morphRaf);
+  if (reduceMotion) { const last = steps[steps.length - 1]; ringNow = { ...last.to }; setRing(ringNow.r, ringNow.w, ringNow.gap); done && done(); return; }
+  let i = 0, from = { ...ringNow }, t0 = performance.now();
+  const tick = now => {
+    const s = steps[i], p = Math.min(1, (now - t0) / s.ms), e = (s.ease || eInOut)(p);
+    ringNow = { r: lerp(from.r, s.to.r, e), w: lerp(from.w, s.to.w, e), gap: lerp(from.gap, s.to.gap, e) };
+    setRing(ringNow.r, ringNow.w, ringNow.gap);
+    if (p >= 1) {
+      i++; from = { ...ringNow }; t0 = now;
+      if (i >= steps.length) { done && done(); return; }
+    }
+    morphRaf = requestAnimationFrame(tick);
+  };
+  morphRaf = requestAnimationFrame(tick);
+}
+
+function openDial() {
+  clearTimeout(closeWait); closeWait = null;
+  if (meterState === 'live' || meterState === 'opening') return;
+  meterState = 'opening';
+  const m = $('meter');
+  m.classList.remove('idle');
+  morph([
+    { to: DISC, ms: 180, ease: eOut },
+    { to: FULL, ms: 340, ease: eOut },
+    { to: OPEN, ms: 420, ease: eInOut }
+  ], () => { meterState = 'live'; m.classList.add('live'); });
+}
+
+function closeDial() {
+  if (meterState === 'idle' || meterState === 'closing') return;
+  meterState = 'closing';
+  const m = $('meter');
+  m.classList.remove('live');
+  closeWait = setTimeout(() => {
+    closeWait = null;
+    morph([
+      { to: FULL, ms: 380, ease: eInOut },
+      { to: IDLE, ms: 420, ease: eOut }
+    ], () => { meterState = 'idle'; m.classList.add('idle'); });
+  }, 260);
+}
+
+/* ── Animation loop ────────────────────────────────────── */
+let raf = null, lastTick = 0;
+const ALPHA_RISE = 0.22, ALPHA_FALL = 0.10;
+
+// The needle eases straight to the latest fix; no extra interpolation lag.
+const targetSpeedMS = () => tracking ? currentSpeedMS : 0;
+
+function startLoop() {
+  if (raf) return;
+  lastTick = performance.now();
+  const tick = now => {
+    const dt = Math.min((now - lastTick) / (1000 / 60), 4);
+    lastTick = now;
+    const target = UNITS[unit].conv(targetSpeedMS());
+    const diff = target - needleSpeed;
+    const alpha = diff > 0 ? ALPHA_RISE : ALPHA_FALL;
+    const settled = Math.abs(diff) < 0.05;
+    needleSpeed = settled ? target : needleSpeed + diff * (1 - Math.pow(1 - alpha, dt));
+    render(needleSpeed);
+    checkLimit(needleSpeed);
+    // Sleep once the needle has arrived; the next fix or unit change wakes it.
+    raf = settled ? null : requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+}
+function stopLoop() { if (raf) { cancelAnimationFrame(raf); raf = null; } }
+
+function checkLimit(v) {
+  const over = tracking && limitMS > 0 && v > UNITS[unit].conv(limitMS);
+  if (over !== overLimit) { overLimit = over; document.body.classList.toggle('over', over); if (over) buzz([60, 80, 60]); }
+}
+
+/* ── Stats & status ────────────────────────────────────── */
+function setStat(id, text) {
+  const el = $(id);
+  if (el.textContent === String(text)) return;
+  el.textContent = text;
+  const box = el.closest('.stat-v');
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+}
+function refreshStats() {
+  setStat('stat-max', toDisplay(maxSpeed));
+  // Trip average: distance over elapsed trip time, stops included
+  const secs = (tripElapsed + (tracking ? Date.now() - tripStart : 0)) / 1000;
+  setStat('stat-avg', toDisplay(secs > 0 ? totalDistKm * 1000 / secs : 0));
+  const d = UNITS[unit].distConv(totalDistKm);
+  setStat('stat-dist', d < 100 ? d.toFixed(2) : d.toFixed(1));
+}
+function setStatus(state, text) { $('status').dataset.state = state; $('status-text').textContent = text; }
+function note(text, err) { const n = $('note'); n.textContent = text || ''; n.classList.toggle('err', !!err); }
+
+let lastClock = '';
+function updateClock() {
+  const ms = tripElapsed + (tracking ? Date.now() - tripStart : 0);
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+  const str = (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(sec).padStart(2, '0');
+  if (str !== lastClock) { $('cta-time').textContent = str; lastClock = str; if (tracking) refreshStats(); }
+}
+const cardinal = h => ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(h / 45) % 8];
+function setHeading(h) {
+  const c = $('compass'), t = $('heading-text');
+  if (h == null) { c.classList.add('off'); t.textContent = ''; return; }
+  c.classList.remove('off'); c.style.transform = `rotate(${Math.round(h)}deg)`;
+  t.textContent = '· ' + cardinal(h);
+}
+
+/* ── Location ──────────────────────────────────────────── */
+function onPosition(pos) {
+  if (!tracking) return;
+  const c = pos.coords, acc = c.accuracy, t = pos.timestamp || Date.now();
+  if (t <= lastFixTime || !isFinite(c.latitude) || !isFinite(c.longitude)) return;
+  lastFixTime = t;
+  const goodFix = acc == null || acc <= MAX_ACC;
+  if (acc != null) {
+    const pct = Math.max(0, Math.min(100, Math.round((1 - (acc - 5) / 95) * 100)));
+    setStatus(pct > 70 ? 'lock' : 'weak', 'GPS ±' + Math.round(acc) + ' m');
+  }
+  note('');
+  // Too vague for speed or distance. The stale timer keeps running, so an old speed clears.
+  if (!goodFix) { setHeading(null); return; }
+  sourceMode = 'gps';
+  clearTimeout(staleTimer);
+  staleTimer = setTimeout(onStale, STALE_MS);
+
+  // Distance: count a step only once it is bigger than the position noise
+  let segM = 0, dtS = 0;
+  if (lastLat !== null) {
+    segM = haversine(lastLat, lastLon, c.latitude, c.longitude) * 1000;
+    const noise = Math.max(3, acc || 0);
+    if (segM > noise || (c.speed > 0.8 && segM > 3)) {
+      dtS = (t - anchorTime) / 1000;
+      if (segM / Math.max(dtS, 1) < 90) totalDistKm += segM / 1000; else segM = 0; // ignore jumps over 324 km/h
+      lastLat = c.latitude; lastLon = c.longitude; anchorTime = t;
+    } else segM = 0;
+  } else { lastLat = c.latitude; lastLon = c.longitude; anchorTime = t; }
+
+  let speedMs = c.speed != null && c.speed >= 0 && c.speed < 120 ? c.speed : (dtS > 0 ? segM / dtS : 0);
+  if (speedMs < 0.3) speedMs = 0;
+  currentSpeedMS = speedMs;
+  if (speedMs > maxSpeed) maxSpeed = speedMs;
+  setStat('stat-alt', c.altitude != null ? Math.round(c.altitude) : '—');
+  setHeading(c.heading != null && !isNaN(c.heading) && speedMs > 0.5 ? c.heading : null);
+  refreshStats();
+  startLoop();
+}
+
+// No fix for a while: never leave an old speed on screen
+function onStale() {
+  if (!tracking) return;
+  currentSpeedMS = 0; sourceMode = 'none';
+  setHeading(null); setStatus('search', 'Signal lost'); note('Waiting for a fresh GPS fix…');
+  startLoop();
+}
+
+function onError(err) {
+  const msgs = { 1: window.VeloxAndroid ? 'Location is blocked. Allow it in Android settings for Velox.' : 'Location is blocked. Allow it in your browser settings.', 2: 'Position unavailable. Try open sky.', 3: 'Still looking for satellites…' };
+  note(msgs[err.code] || 'Location error.', err.code !== 3);
+  if (err.code === 1) { setStatus('error', 'Blocked'); stopTracking(true); }
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const toR = Math.PI / 180, dLat = (lat2 - lat1) * toR, dLon = (lon2 - lon1) * toR;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * toR) * Math.cos(lat2 * toR) * Math.sin(dLon / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+/* ── Tracking control ──────────────────────────────────── */
+function resetTrip() {
+  lastLat = null; lastLon = null; totalDistKm = 0; maxSpeed = 0; lastFixTime = 0;
+  tripElapsed = 0; tripStart = Date.now(); lastClock = '';
+  $('stat-alt').textContent = '—';
+  setHeading(null);
+  refreshStats(); updateClock();
+}
+
+function startTracking() {
+  if (tracking) return;
+  if (!navigator.geolocation) { note('This device does not support location.', true); return; }
+  clearTimeout(stopTimer); stopTimer = null;
+  resetTrip();
+  currentSpeedMS = 0; sourceMode = 'none'; clearTimeout(staleTimer);
+  needleSpeed = 0; render(0);
+  tracking = true;
+  $('cta').classList.add('on'); $('cta-label').textContent = 'Hold to stop';
+  $('reset').hidden = false;
+  setStatus('search', 'Searching');
+  note(''); buzz(14);
+  openDial();
+  watchId = navigator.geolocation.watchPosition(onPosition, onError, { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 });
+  requestWake();
+  clearInterval(clockTimer); clockTimer = setInterval(updateClock, 1000);
+  startLoop();
+}
+
+function stopTracking(silent) {
+  if (!tracking) return;
+  tracking = false;
+  tripElapsed += Date.now() - tripStart;
+  if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
+  currentSpeedMS = 0; sourceMode = 'none';
+  clearTimeout(staleTimer); clearInterval(clockTimer); updateClock(); refreshStats();
+  checkLimit(0); startLoop();
+  $('cta').classList.remove('on'); $('cta-label').textContent = 'Start';
+  if (!silent) { setStatus('idle', 'GPS off'); buzz([10, 70, 10]); note('Trip stopped. Start begins a new trip.'); }
+  releaseWake();
+  // Let the needle fall back to zero, then fold the dial away
+  stopTimer = setTimeout(() => { closeDial(); stopTimer = setTimeout(() => { stopLoop(); needleSpeed = 0; render(0); stopTimer = null; }, 1200); }, 1100);
+}
+
+/* Hold to stop, so a stray tap while driving can't end the trip */
+const HOLD_MS = 700;
+let holdRaf = null, holdT0 = 0, suppressClick = false;
+function holdStart() {
+  holdT0 = performance.now(); $('cta').classList.add('holding'); buzz(6);
+  const step = now => {
+    const p = Math.min(1, (now - holdT0) / HOLD_MS);
+    $('cta').style.setProperty('--hold', p.toFixed(3));
+    if (p >= 1) { holdEnd(false); suppressClick = true; stopTracking(); return; }
+    holdRaf = requestAnimationFrame(step);
+  };
+  holdRaf = requestAnimationFrame(step);
+}
+function holdEnd(cancelled) {
+  if (holdRaf) cancelAnimationFrame(holdRaf);
+  holdRaf = null;
+  $('cta').classList.remove('holding');
+  $('cta').style.setProperty('--hold', 0);
+  if (cancelled && tracking && performance.now() - holdT0 < 300) note('Press and hold to stop the trip');
+}
+$('cta').addEventListener('pointerdown', e => { if (e.button === 0 && tracking) { e.preventDefault(); holdStart(); } });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('cta').addEventListener(ev, () => { if (holdRaf) holdEnd(true); }));
+$('cta').addEventListener('click', () => { if (suppressClick) { suppressClick = false; return; } if (!tracking) startTracking(); });
+$('cta').addEventListener('keydown', e => { if (tracking && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); stopTracking(); } });
+$('go').addEventListener('click', startTracking);
+
+/* ── Wake lock ─────────────────────────────────────────── */
+let wakeLock = null;
+async function requestWake() {
+  if (keepAwake && window.VeloxAndroid) { window.VeloxAndroid.keepAwake(true); return; }
+  if (!keepAwake || !('wakeLock' in navigator) || wakeLock) return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } catch (e) {}
+}
+function releaseWake() { if (window.VeloxAndroid) window.VeloxAndroid.keepAwake(false); if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; } }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && tracking) requestWake(); });
+
+/* ── Controls ──────────────────────────────────────────── */
+function setUnit(u, animate) {
+  if (!UNITS[u]) return;
+  const changed = u !== unit;
+  unit = u; store.set('unit', u);
+  $('units').querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', b.dataset.unit === u));
+  moveThumb();
+  needleSpeed = UNITS[unit].conv(targetSpeedMS());
+  lastShown = -1;
+  buildDial(animate && changed);
+  refreshStats(); renderLimit(); render(needleSpeed);
+}
+function moveThumb() {
+  const a = $('units').querySelector('[aria-checked="true"]'); if (!a) return;
+  const th = $('units-thumb'); th.style.width = a.offsetWidth + 'px'; th.style.transform = `translateX(${a.offsetLeft - 4}px)`;
+}
+
+// Swipe the dial sideways to change units
+(function () {
+  const m = $('meter'); let x0 = null, y0 = 0;
+  m.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  m.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const i = UNIT_ORDER.indexOf(unit), j = (i + (dx < 0 ? 1 : -1) + UNIT_ORDER.length) % UNIT_ORDER.length;
+      setUnit(UNIT_ORDER[j], true); buzz(8);
+    }
+  });
+})();
+
+function applyView() { document.body.classList.toggle('minimal', viewMode === 'minimal'); syncSeg('view', viewMode); }
+function toggleView() { viewMode = viewMode === 'gauge' ? 'minimal' : 'gauge'; store.set('view', viewMode); applyView(); buzz(6); }
+
+const mq = matchMedia('(prefers-color-scheme: light)');
+function applyTheme() {
+  const t = themePref === 'system' ? (mq.matches ? 'light' : 'dark') : themePref;
+  document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.setAttribute('data-tone', tone);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', t === 'light' ? '#F3F4F6' : '#0D0E13'));
+  syncSeg('theme', themePref); syncSeg('tone', tone);
+}
+if (mq.addEventListener) mq.addEventListener('change', () => { if (themePref === 'system') applyTheme(); });
+function syncSeg(name, val) { document.querySelectorAll(`[data-setting="${name}"] button`).forEach(b => b.setAttribute('aria-checked', b.dataset.v === val)); }
+function syncSwitches() { $('wake-switch').setAttribute('aria-checked', keepAwake); $('haptic-switch').setAttribute('aria-checked', haptics); }
+
+function renderLimit() {
+  $('lim-val').textContent = limitMS > 0 ? Math.round(UNITS[unit].conv(limitMS)) + ' ' + UNITS[unit].label : 'Off';
+  positionLimit();
+}
+function stepLimit(dir) {
+  const u = UNITS[unit], top = u.marks[u.marks.length - 1];
+  let v;
+  if (limitMS <= 0) { if (dir < 0) return; v = u.first; }
+  else v = Math.round(u.conv(limitMS) / u.step) * u.step + dir * u.step;
+  v = Math.min(top, v);
+  limitMS = v <= 0 ? 0 : v / u.conv(1);
+  store.set('limit', limitMS); renderLimit(); buzz(5);
+}
+$('lim-up').addEventListener('click', () => stepLimit(1));
+$('lim-dn').addEventListener('click', () => stepLimit(-1));
+
+/* Sheet */
+let lastFocus = null;
+function openSheet() {
+  lastFocus = document.activeElement;
+  $('sheet').classList.add('open'); $('scrim').classList.add('open'); $('sheet').setAttribute('aria-hidden', 'false');
+  setTimeout(() => $('sheet').focus({ preventScroll: true }), 50); buzz(5);
+}
+function closeSheet() {
+  $('sheet').classList.remove('open'); $('scrim').classList.remove('open'); $('sheet').setAttribute('aria-hidden', 'true');
+  $('sheet').style.transform = '';
+  if (lastFocus) lastFocus.focus({ preventScroll: true });
+}
+(function () {
+  const sh = $('sheet'); let y0 = null, dy = 0;
+  sh.addEventListener('touchstart', e => { if (e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
+  sh.addEventListener('touchmove', e => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translate(-50%, ${dy}px)`; }, { passive: true });
+  sh.addEventListener('touchend', () => { if (y0 === null) return; sh.style.transition = ''; if (dy > 80) closeSheet(); else sh.style.transform = ''; y0 = null; });
+})();
+
+$('reset').addEventListener('click', () => { resetTrip(); buzz(10); note('Trip reset'); if (!tracking) $('reset').hidden = true; });
+$('speed').addEventListener('click', toggleView);
+$('speed').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleView(); } });
+$('units').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { setUnit(b.dataset.unit, true); buzz(6); } });
+$('open-settings').addEventListener('click', openSheet);
+$('scrim').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.querySelectorAll('[data-setting]').forEach(seg => seg.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; buzz(5);
+  const k = seg.dataset.setting;
+  if (k === 'view') { viewMode = b.dataset.v; store.set('view', viewMode); applyView(); }
+  if (k === 'theme') { themePref = b.dataset.v; store.set('theme', themePref); applyTheme(); }
+  if (k === 'tone') { tone = b.dataset.v; store.set('tone', tone); applyTheme(); }
+}));
+$('wake-switch').addEventListener('click', () => {
+  keepAwake = !keepAwake; store.set('wake', keepAwake ? '1' : '0'); syncSwitches(); buzz(5);
+  if (keepAwake && tracking) requestWake(); else if (!keepAwake) releaseWake();
+});
+$('haptic-switch').addEventListener('click', () => { haptics = !haptics; store.set('haptics', haptics ? '1' : '0'); syncSwitches(); buzz(5); });
+window.addEventListener('resize', moveThumb);
+
+/* ── Install ───────────────────────────────────────────── */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e; $('install-row').hidden = false;
+  if (!store.get('install-dismissed', '')) setTimeout(() => $('toast').classList.add('show'), 3000);
+});
+function install() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.finally(() => { deferredPrompt = null; $('install-row').hidden = true; hideToast(); });
+}
+function hideToast() { $('toast').classList.remove('show'); store.set('install-dismissed', '1'); }
+$('toast-install').addEventListener('click', install);
+$('install-btn').addEventListener('click', install);
+$('toast-close').addEventListener('click', hideToast);
+window.addEventListener('appinstalled', () => { $('install-row').hidden = true; hideToast(); });
+if ('serviceWorker' in navigator && location.protocol !== 'file:' && !window.VeloxAndroid) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+/* ── Init ──────────────────────────────────────────────── */
+applyTheme(); applyView(); syncSwitches();
+setRing(IDLE.r, IDLE.w, IDLE.gap);
+setUnit(unit, false);
+render(0);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveThumb);
+}
+</script>
 </body>
 </html>
